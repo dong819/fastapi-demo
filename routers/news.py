@@ -1,10 +1,11 @@
 from typing import Annotated  # 给类型附加框架所需的信息，这里用来声明数据库依赖。
 
-from fastapi import APIRouter, Depends, Query  # 路由分组、依赖注入、URL 查询参数校验。
+from bson import ObjectId
+from fastapi import APIRouter, Depends, HTTPException, Query  # 路由分组、依赖注入、URL 查询参数校验。
 from pymongo.database import Database  # 表示当前使用的是 PyMongo 数据库对象。
 
 from config.database import get_db  # 提供数据库对象的依赖函数，内部读取 app.state.db。
-from crud.news import list_categories  # 导入真正执行 MongoDB 查询的函数。
+from crud.news import list_categories, list_articles  # 导入真正执行 MongoDB 查询的函数。
 from schemas.news import CategoryListData, CategoryListResponse, CategoryOut, ArticleListData, ArticleListResponse, Article  # 导入分页数据、完整响应和单条分类格式。
 
 route = APIRouter(prefix="/api/news", tags=["news"])  # 所有本模块接口统一加此前缀，并在 Swagger 中归入 news 分组。
@@ -31,7 +32,23 @@ def get_categories(  # 浏览器发出请求后由 FastAPI 调用；参数来源
 @route.get("/articles", response_model=ArticleListResponse, summary="新闻文章列表")
 def get_articles(
     db: Annotated[Database, Depends(get_db)],
+    category_id: str,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=100)
 ):
-    pass
+    if not ObjectId.is_valid(category_id):
+        raise HTTPException(status_code=422, detail="category_id 格式不正确")
+
+    documents, total = list_articles(db, category_id=category_id, skip=skip, limit=limit)
+    items = [
+        Article(
+            **{
+                **doc,
+                "id": str(doc["_id"]),
+                "author_id": str(doc["author_id"]),
+                "category_id": str(doc["category_id"]),
+            }
+        )
+        for doc in documents
+    ]
+    return ArticleListResponse(data=ArticleListData(items=items, total=total, skip=skip, limit=limit))

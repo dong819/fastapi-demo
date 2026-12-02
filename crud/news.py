@@ -1,5 +1,6 @@
 """数据库读写层：使用原生 PyMongo，不使用 ORM/ODM。"""
 
+from bson import ObjectId
 from pymongo.database import Database  # 仅用于说明 db 参数的类型，方便编辑器提示。
 
 
@@ -17,9 +18,13 @@ def list_categories(db: Database, skip: int, limit: int) -> tuple[list[dict], in
     return list(cursor), total  # 遍历游标转换成字典列表；这里只返回数据，不处理 HTTP 响应。
 
 def list_articles(db: Database, category_id: str, skip: int, limit: int) -> tuple[list[dict], int]:
-    query = {"category_id" == category_id}
-    total = db
+    query = {"category_id": ObjectId(category_id)}
+    total = db.news_articles.count_documents(query)
     cursor = (
-        db.news_articles.find(query, {"is_demo": -1})
+        db.news_articles.find(query, {"is_demo": 0})
         .sort([('published_at', 1), ('updated_at', 1)])
+        .skip(skip)
+        .limit(limit)
     )
+
+    return list(cursor), total

@@ -34,19 +34,17 @@ class Article(BaseModel):
     summary: str
     tags: list[str]
     title: str
-    view_count: str
+    view_count: int
 
 class ArticleListData(BaseModel):
     items: list[Article]
     total: int
     skip: int
     limit: int
-    pass
 
 class ArticleListResponse(BaseModel):
     code: int = 200
     msg: str = "获取新闻列表成功"
     data: ArticleListData
-    pass
 
 
