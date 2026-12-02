@@ -1,0 +1,52 @@
+"""接口的数据格式。Pydantic 负责校验/生成文档，不负责查询数据库。"""
+
+from pydantic import BaseModel, Field  # BaseModel 定义数据结构；Field 配置字段说明、默认值和校验规则。
+
+
+class CategoryOut(BaseModel):  # 一条分类的响应格式；不是数据库集合映射，也不会自动保存数据。
+    id: str = Field(description="分类 ID，MongoDB ObjectId 转成的字符串")  # 必填字符串；description 用于接口文档。
+    name: str  # 必填分类名称，例如“科技”；没有赋默认值，所以构造响应时必须提供。
+    slug: str = Field(description="英文标识，如 technology")  # 必填英文标识；这里没有做唯一性校验，唯一性由索引保证。
+    sort: int = Field(description="排序值，越小越靠前")  # 必填整数，用于展示分类顺序。
+
+
+class CategoryListData(BaseModel):  # 响应 data 字段的结构：本页列表和分页信息。
+    items: list[CategoryOut]  # 分类对象列表；没有数据时是空列表 []。
+    total: int = Field(description="符合条件的总条数，不是本页条数")  # 用于前端计算总页数。
+    skip: int  # 回传这次跳过了多少条，便于前端确认分页位置。
+    limit: int  # 回传这次最多请求多少条，不代表实际返回条数。
+
+
+class CategoryListResponse(BaseModel):  # 整个成功响应的最外层结构。
+    code: int = 200  # JSON 中的业务状态码，默认 200；实际 HTTP 状态码由接口/响应对象决定。
+    msg: str = "获取新闻分类成功"  # 默认提示文字，构造对象时可以省略。
+    data: CategoryListData  # 必填的分页数据对象；Pydantic 会继续检查其中的字段。
+
+class Article(BaseModel):
+    id: str = Field(description="文章 ID")
+    author_id: str
+    category_id: str
+    content: str
+    cover_url: str | None
+    slug: str
+    source: str
+    status: str
+    summary: str
+    tags: list[str]
+    title: str
+    view_count: str
+
+class ArticleListData(BaseModel):
+    items: list[Article]
+    total: int
+    skip: int
+    limit: int
+    pass
+
+class ArticleListResponse(BaseModel):
+    code: int = 200
+    msg: str = "获取新闻列表成功"
+    data: ArticleListData
+    pass
+
+

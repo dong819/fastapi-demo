@@ -1,0 +1,31 @@
+# Python 虚拟环境与缓存
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# 本地环境变量与凭证
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 本地运行和检查产生的文件
+*.log
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
