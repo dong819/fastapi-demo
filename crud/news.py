@@ -28,3 +28,7 @@ def list_articles(db: Database, category_id: str, skip: int, limit: int) -> tupl
     )
 
     return list(cursor), total
+
+def detail_article(db: Database, article_id: str):
+    
+    pass

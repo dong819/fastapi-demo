@@ -22,17 +22,13 @@ class CategoryListResponse(BaseModel):  # 整个成功响应的最外层结构�
     msg: str = "获取新闻分类成功"  # 默认提示文字，构造对象时可以省略。
     data: CategoryListData  # 必填的分页数据对象；Pydantic 会继续检查其中的字段。
 
+# 新闻列表
 class Article(BaseModel):
     id: str = Field(description="文章 ID")
-    author_id: str
-    category_id: str
-    content: str
     cover_url: str | None
     slug: str
-    source: str
     status: str
     summary: str
-    tags: list[str]
     title: str
     view_count: int
 
@@ -46,5 +42,25 @@ class ArticleListResponse(BaseModel):
     code: int = 200
     msg: str = "获取新闻列表成功"
     data: ArticleListData
+
+# 新闻详情
+class ArticleDetail(Article):
+    content: str
+    category_id: str
+    author_id: str
+    source: str
+    tags: list[str]
+
+class ArticleDetailData(Article):
+    items: list[ArticleDetail]
+    total: int
+    skip: int
+    limit: int
+
+class ArticleDetailResponse():
+    code: int = 200
+    msg: str = "获取新闻详情成功"
+    data: ArticleDetailData
+
 
 
