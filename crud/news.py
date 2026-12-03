@@ -29,6 +29,7 @@ def list_articles(db: Database, category_id: str, skip: int, limit: int) -> tupl
 
     return list(cursor), total
 
-def detail_article(db: Database, article_id: str):
-    
-    pass
+def detail_article(db: Database, article_id: str) -> dict | None:
+    query = {"_id": ObjectId(article_id), "status": "published"}
+    # find_one 直接返回一篇新闻的字典；没有匹配数据时返回 None。
+    return db.news_articles.find_one(query, {"is_demo": 0})

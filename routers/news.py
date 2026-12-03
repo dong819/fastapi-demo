@@ -14,6 +14,7 @@ from config.database import get_db  # 提供数据库对象的依赖函数，内
 from crud.news import (
     list_categories,
     list_articles,
+    detail_article
 )  # 导入真正执行 MongoDB 查询的函数。
 from schemas.news import (
     CategoryListData,
@@ -23,7 +24,6 @@ from schemas.news import (
     ArticleListResponse,
     Article,
     ArticleDetail,
-    ArticleDetailData,
     ArticleDetailResponse
 )  # 导入分页数据、完整响应和单条分类格式。
 
@@ -95,7 +95,22 @@ def get_articles(
 @route.get("/articles/{article_id}", response_model=ArticleDetailResponse, summary="新闻详情")
 def get_articles_detail(
     db: Annotated[Database, Depends(get_db)],
-    article_id: int = Path(...)
+    article_id: str = Path(...)
 ):
-    
-    pass
+    if not ObjectId.is_valid(article_id):
+        raise HTTPException(status_code=422, detail="article_id 格式不正确")
+
+    document = detail_article(db, article_id=article_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="新闻不存在")
+
+    return ArticleDetailResponse(
+        data=ArticleDetail(
+            **{
+                **document,
+                "id": str(document["_id"]),
+                "category_id": str(document["category_id"]),
+                "author_id": str(document["author_id"]),
+            }
+        )
+    )

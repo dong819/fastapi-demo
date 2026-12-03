@@ -51,16 +51,10 @@ class ArticleDetail(Article):
     source: str
     tags: list[str]
 
-class ArticleDetailData(Article):
-    items: list[ArticleDetail]
-    total: int
-    skip: int
-    limit: int
-
-class ArticleDetailResponse():
+class ArticleDetailResponse(BaseModel):
     code: int = 200
     msg: str = "获取新闻详情成功"
-    data: ArticleDetailData
+    data: ArticleDetail
 
 
 
