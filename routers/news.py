@@ -8,13 +8,15 @@ from fastapi import (
     Query,
     Path
 )  # 路由分组、依赖注入、URL 查询参数校验。
+from pymongo.errors import DuplicateKeyError
 from pymongo.database import Database  # 表示当前使用的是 PyMongo 数据库对象。
 
 from config.database import get_db  # 提供数据库对象的依赖函数，内部读取 app.state.db。
 from crud.news import (
     list_categories,
     list_articles,
-    detail_article
+    detail_article,
+    add_article,
 )  # 导入真正执行 MongoDB 查询的函数。
 from schemas.news import (
     CategoryListData,
@@ -24,7 +26,9 @@ from schemas.news import (
     ArticleListResponse,
     Article,
     ArticleDetail,
-    ArticleDetailResponse
+    ArticleDetailResponse,
+    ArticleAdd,
+    ArticleAddResponse,
 )  # 导入分页数据、完整响应和单条分类格式。
 
 route = APIRouter(
@@ -114,3 +118,29 @@ def get_articles_detail(
             }
         )
     )
+
+
+@route.post("/articles", response_model=ArticleAddResponse, status_code=201, summary="新增新闻")
+def add_articles(
+    db: Annotated[Database, Depends(get_db)],
+    article: ArticleAdd,
+):
+    try:
+        document = add_article(db, article.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except DuplicateKeyError as exc:
+        raise HTTPException(status_code=409, detail="新闻 slug 已存在") from exc
+
+    return ArticleAddResponse(data=ArticleDetail(**document))
+
+
+# 修改、删除实现后再注册路由。
+# @route.put("/articles/{article_id}", summary="修改新闻")
+def update_articles():
+    pass
+
+
+# @route.delete("/articles/{article_id}", summary="删除新闻")
+def delete_articles():
+    pass

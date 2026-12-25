@@ -1,6 +1,9 @@
 """接口的数据格式。Pydantic 负责校验/生成文档，不负责查询数据库。"""
 
-from pydantic import BaseModel, Field  # BaseModel 定义数据结构；Field 配置字段说明、默认值和校验规则。
+from typing import Literal
+
+from bson import ObjectId
+from pydantic import BaseModel, ConfigDict, Field, field_validator  # BaseModel 定义数据结构；Field 配置字段说明、默认值和校验规则。
 
 
 class CategoryOut(BaseModel):  # 一条分类的响应格式；不是数据库集合映射，也不会自动保存数据。
@@ -57,4 +60,30 @@ class ArticleDetailResponse(BaseModel):
     data: ArticleDetail
 
 
+# 新增请求只接收前端可填写的字段，id 和浏览量由服务端生成。
+class ArticleAdd(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
+    title: str = Field(min_length=1)
+    slug: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    content: str = Field(min_length=1)
+    category_id: str
+    author_id: str
+    source: str = Field(min_length=1)
+    tags: list[str] = Field(default_factory=list)
+    cover_url: str | None = None
+    status: Literal["draft", "published"] = "draft"
+
+    @field_validator("category_id", "author_id")
+    @classmethod
+    def validate_id(cls, value: str) -> str:
+        if not ObjectId.is_valid(value):
+            raise ValueError("必须是有效的 MongoDB ObjectId")
+        return value
+
+
+class ArticleAddResponse(BaseModel):
+    code: int = 200
+    msg: str = "新增新闻成功"
+    data: ArticleDetail

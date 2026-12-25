@@ -1,5 +1,7 @@
 """数据库读写层：使用原生 PyMongo，不使用 ORM/ODM。"""
 
+from datetime import datetime, timezone
+
 from bson import ObjectId
 from pymongo.database import Database  # 仅用于说明 db 参数的类型，方便编辑器提示。
 
@@ -17,8 +19,9 @@ def list_categories(db: Database, skip: int, limit: int) -> tuple[list[dict], in
     )
     return list(cursor), total  # 遍历游标转换成字典列表；这里只返回数据，不处理 HTTP 响应。
 
+# 新闻列表
 def list_articles(db: Database, category_id: str, skip: int, limit: int) -> tuple[list[dict], int]:
-    query = {"category_id": ObjectId(category_id)}
+    query = {"category_id": ObjectId(category_id), "status": "published"}
     total = db.news_articles.count_documents(query)
     cursor = (
         db.news_articles.find(query, {"is_demo": 0})
@@ -29,7 +32,30 @@ def list_articles(db: Database, category_id: str, skip: int, limit: int) -> tupl
 
     return list(cursor), total
 
+# 新闻详情
 def detail_article(db: Database, article_id: str) -> dict | None:
     query = {"_id": ObjectId(article_id), "status": "published"}
     # find_one 直接返回一篇新闻的字典；没有匹配数据时返回 None。
     return db.news_articles.find_one(query, {"is_demo": 0})
+
+
+# 新增新闻
+def add_article(db: Database, article: dict) -> dict:
+    now = datetime.now(timezone.utc)
+    document = {
+        **article,
+        "category_id": ObjectId(article["category_id"]),
+        "author_id": ObjectId(article["author_id"]),
+        "view_count": 0,
+        "created_at": now,
+        "updated_at": now,
+        "published_at": now if article["status"] == "published" else None,
+    }
+    if not db.news_categories.find_one({"_id": document["category_id"], "is_active": True}, {"_id": 1}):
+        raise ValueError("分类不存在或已停用")
+    if not db.news_users.find_one({"_id": document["author_id"], "is_active": True}, {"_id": 1}):
+        raise ValueError("作者不存在或已停用")
+
+    result = db.news_articles.insert_one(document)
+    # 使用原请求里的字符串 ID 返回详情，草稿也无需再查一次数据库。
+    return {**article, "id": str(result.inserted_id), "view_count": document["view_count"]}
