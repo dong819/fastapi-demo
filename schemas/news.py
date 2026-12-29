@@ -87,3 +87,22 @@ class ArticleAddResponse(BaseModel):
     code: int = 200
     msg: str = "新增新闻成功"
     data: ArticleDetail
+
+
+# 修改新闻时保留原分类和作者。
+class ArticleUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    title: str = Field(min_length=1)
+    slug: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    content: str = Field(min_length=1)
+    source: str = Field(min_length=1)
+    tags: list[str] = Field(default_factory=list)
+    cover_url: str | None = None
+    status: Literal["draft", "published"] = "draft"
+
+
+class ArticleUpdateResponse(BaseModel):
+    code: int = 200
+    msg: str = "修改新闻成功"
+    data: ArticleDetail

@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 
 from bson import ObjectId
+from pymongo import ReturnDocument
 from pymongo.database import Database  # 仅用于说明 db 参数的类型，方便编辑器提示。
 
 
@@ -59,3 +60,25 @@ def add_article(db: Database, article: dict) -> dict:
     result = db.news_articles.insert_one(document)
     # 使用原请求里的字符串 ID 返回详情，草稿也无需再查一次数据库。
     return {**article, "id": str(result.inserted_id), "view_count": document["view_count"]}
+
+
+# 修改新闻
+def update_article(db: Database, article_id: str, article: dict) -> dict | None:
+    query = {"_id": ObjectId(article_id)}
+    now = datetime.now(timezone.utc)
+    changes = {**article, "updated_at": now}
+
+    # 只有从草稿转为发布时才设置新的发布时间。
+    if "status" in article:
+        current = db.news_articles.find_one(query, {"status": 1})
+        if current is None:
+            return None
+        if article["status"] == "draft":
+            changes["published_at"] = None
+        elif current["status"] == "draft":
+            changes["published_at"] = now
+
+    # $set 只更新指定字段，AFTER 表示返回修改后的整篇新闻。
+    return db.news_articles.find_one_and_update(
+        query, {"$set": changes}, return_document=ReturnDocument.AFTER
+    )

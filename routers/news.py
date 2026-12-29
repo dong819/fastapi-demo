@@ -17,6 +17,7 @@ from crud.news import (
     list_articles,
     detail_article,
     add_article,
+    update_article
 )  # 导入真正执行 MongoDB 查询的函数。
 from schemas.news import (
     CategoryListData,
@@ -29,6 +30,8 @@ from schemas.news import (
     ArticleDetailResponse,
     ArticleAdd,
     ArticleAddResponse,
+    ArticleUpdate,
+    ArticleUpdateResponse
 )  # 导入分页数据、完整响应和单条分类格式。
 
 route = APIRouter(
@@ -108,16 +111,17 @@ def get_articles_detail(
     if document is None:
         raise HTTPException(status_code=404, detail="新闻不存在")
 
-    return ArticleDetailResponse(
-        data=ArticleDetail(
-            **{
-                **document,
-                "id": str(document["_id"]),
-                "category_id": str(document["category_id"]),
-                "author_id": str(document["author_id"]),
-            }
-        )
-    )
+    return ArticleDetailResponse(data=to_article_detail(document))
+
+
+def to_article_detail(document: dict) -> ArticleDetail:
+    # 详情和修改接口都需要将 MongoDB 的 ObjectId 转成字符串。
+    return ArticleDetail(**{
+        **document,
+        "id": str(document["_id"]),
+        "category_id": str(document["category_id"]),
+        "author_id": str(document["author_id"]),
+    })
 
 
 @route.post("/articles", response_model=ArticleAddResponse, status_code=201, summary="新增新闻")
@@ -135,10 +139,26 @@ def add_articles(
     return ArticleAddResponse(data=ArticleDetail(**document))
 
 
-# 修改、删除实现后再注册路由。
-# @route.put("/articles/{article_id}", summary="修改新闻")
-def update_articles():
-    pass
+@route.put("/articles/{article_id}", response_model=ArticleUpdateResponse, summary="修改新闻")
+def update_articles(
+    db: Annotated[Database, Depends(get_db)],
+    article_id: str,
+    article: ArticleUpdate,
+):
+    if not ObjectId.is_valid(article_id):
+        raise HTTPException(status_code=422, detail="article_id 格式不正确")
+
+    # 只传递前端明确提交的字段，避免默认值覆盖原有数据。
+    changes = article.model_dump(exclude_unset=True)
+    try:
+        document = update_article(db, article_id, changes)
+    except DuplicateKeyError as exc:
+        raise HTTPException(status_code=409, detail="新闻 slug 已存在") from exc
+
+    if document is None:
+        raise HTTPException(status_code=404, detail="新闻不存在")
+
+    return ArticleUpdateResponse(data=to_article_detail(document))
 
 
 # @route.delete("/articles/{article_id}", summary="删除新闻")
